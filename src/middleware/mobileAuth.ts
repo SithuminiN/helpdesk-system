@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import { env } from '../config/env';
 import { HttpError } from '../utils/httpError';
 
-export type AuthUser = { id: number; role: 'Customer' | 'Agent' | 'Admin' };
+export type AuthUser = { id: number; role: 'CUSTOMER' | 'AGENT' | 'ADMIN' };
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express { interface Request { user?: AuthUser } }
@@ -22,7 +22,7 @@ export function requireAuth(req: Request, _res: Response, next: NextFunction) {
   }
 }
 
-/** Role check, e.g. requireRole('Agent', 'Admin'). Always enforced on the backend. */
+/** Role check, e.g. requireRole('AGENT', 'ADMIN'). Always enforced on the backend. */
 export const requireRole = (...roles: AuthUser['role'][]) =>
   (req: Request, _res: Response, next: NextFunction) =>
     req.user && roles.includes(req.user.role) ? next() : next(new HttpError(403, 'FORBIDDEN', 'Not allowed'));

@@ -1,6 +1,6 @@
 import { TicketStatus } from '@prisma/client';
 import { prisma } from '../config/prisma';
-import { AuthUser } from '../middleware/auth';
+import { AuthUser } from '../middleware/mobileAuth';
 import { HttpError } from '../utils/httpError';
 import { nextTicketNumber } from './ticketNumber';
 
@@ -23,8 +23,8 @@ export async function listTickets(user: AuthUser, q: { page?: string; pageSize?:
   const pageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, parseInt(q.pageSize ?? '20', 10) || 20));
 
   const where: any = {};
-  if (user.role === 'Customer') where.customerId = user.id;
-  if (user.role === 'Agent') where.assignedAgentId = user.id;
+  if (user.role === 'CUSTOMER') where.customerId = user.id;
+  if (user.role === 'AGENT') where.assignedAgentId = user.id;
   if (q.status) {
     if (!(q.status in TicketStatus)) throw new HttpError(400, 'VALIDATION_ERROR', 'Invalid status filter');
     where.status = q.status;
@@ -69,7 +69,7 @@ export async function createTicket(
         customerId: user.id,
         categoryId: category.id,
         priorityId: priority.id,
-        status: TicketStatus.Open,
+        status: TicketStatus.OPEN,
         assignedAgentId: category.defaultAgentId ?? null, // simple auto-assign; Backend 2 may refine
         dueAt: new Date(Date.now() + priority.resolutionHours * 3600_000), // UTC
       },
@@ -93,14 +93,14 @@ export async function getTicket(user: AuthUser, id: number) {
   if (!t) throw new HttpError(404, 'NOT_FOUND', 'Ticket not found');
 
   const allowed =
-    user.role === 'Admin' ||
-    (user.role === 'Customer' && t.customerId === user.id) ||
-    (user.role === 'Agent' && t.assignedAgentId === user.id);
+    user.role === 'ADMIN' ||
+    (user.role === 'CUSTOMER' && t.customerId === user.id) ||
+    (user.role === 'AGENT' && t.assignedAgentId === user.id);
   if (!allowed) throw new HttpError(403, 'FORBIDDEN', 'Not allowed');
 
   // Internal notes are NEVER returned to customers
   const replies = t.replies
-    .filter((r) => user.role !== 'Customer' || !r.isInternal)
+    .filter((r) => user.role !== 'CUSTOMER' || !r.isInternal)
     .map((r) => ({
       id: r.id, message: r.message, isInternal: r.isInternal, createdAt: r.createdAt, author: r.author,
     }));

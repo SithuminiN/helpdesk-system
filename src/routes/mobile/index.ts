@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth, requireRole } from '../../middleware/auth';
+import { requireAuth, requireRole } from '../../middleware/mobileAuth';
 import { uploadImage } from '../../middleware/upload';
 import * as authCtrl from '../../controllers/mobileAuthController';
 import * as ticketCtrl from '../../controllers/mobileTicketController';
@@ -20,7 +20,7 @@ router.get('/tickets', requireAuth, ticketCtrl.list);
 router.post('/tickets', requireAuth, ticketCtrl.create);
 router.get('/tickets/:id', requireAuth, ticketCtrl.details);
 router.post('/tickets/:id/replies', requireAuth, ticketCtrl.addReply);
-router.patch('/tickets/:id/status', requireAuth, requireRole('Agent', 'Admin'), ticketCtrl.changeStatus);
+router.patch('/tickets/:id/status', requireAuth, requireRole('AGENT', 'ADMIN'), ticketCtrl.changeStatus);
 
 router.post('/tickets/:id/attachments', requireAuth, uploadImage, ticketCtrl.addAttachment);
 

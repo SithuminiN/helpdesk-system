@@ -59,8 +59,12 @@ Error format, validation rules: see section "Rules" at the bottom.
 
 **Assignment:** only active Agents; Agent can take only unassigned ticket; every assignment change recorded in TicketHistory.
 
+## Enum values used in JSON (UPPERCASE, same as Backend 2's schema)
+Role: `CUSTOMER`, `AGENT`, `ADMIN`
+Ticket status: `OPEN`, `IN_PROGRESS`, `WAITING_FOR_CUSTOMER`, `RESOLVED`, `CLOSED` (apps show friendly labels)
+
 ## Day-1 design decisions (agree with Backend 1 & 2, record here)
-1. Prisma enums for Role (Customer, Agent, Admin) and Status (Open, In Progress, Waiting for Customer, Resolved, Closed)
+1. Prisma enums for Role (CUSTOMER, AGENT, ADMIN) and TicketStatus (OPEN, IN_PROGRESS, WAITING_FOR_CUSTOMER, RESOLVED, CLOSED)
 2. Ticket numbers via DB sequence/counter table (TKT-0001), not "last + 1"
 3. All times stored in UTC
 4. Emails stored lowercase
@@ -70,6 +74,9 @@ Error format, validation rules: see section "Rules" at the bottom.
 ```json
 { "error": { "code": "VALIDATION_ERROR", "message": "Title must be 5–150 characters", "details": [] } }
 ```
+
+## Reply templates
+`GET, POST /api/reply-templates` (Agent, Admin): title (2-100 chars), body required. Returns `{id,title,body}`.
 
 ## Demo accounts (seed, fictional - demo only)
 All use password `Demo@1234`: admin@helpdeskpro.test, agent1@helpdeskpro.test, agent2@helpdeskpro.test, customer1..3@helpdeskpro.test

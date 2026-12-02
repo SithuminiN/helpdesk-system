@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { prisma } from '../config/prisma';
-import { AuthUser } from '../middleware/auth';
+import { AuthUser } from '../middleware/mobileAuth';
 import { HttpError } from '../utils/httpError';
 import { loadTicketFor } from './mobileReplyService';
 
@@ -10,7 +10,7 @@ export async function addAttachment(user: AuthUser, ticketId: number, file?: Exp
   if (!file) throw new HttpError(400, 'VALIDATION_ERROR', 'Image file is required (field name "file")');
   try {
     const t = await loadTicketFor(user, ticketId); // 404 / 403 checks
-    if (t.status === 'Closed') throw new HttpError(400, 'TICKET_CLOSED', 'Closed tickets cannot be edited');
+    if (t.status === 'CLOSED') throw new HttpError(400, 'TICKET_CLOSED', 'Closed tickets cannot be edited');
     const a = await prisma.attachment.create({
       data: {
         ticketId,

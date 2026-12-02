@@ -421,7 +421,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/mobile/tickets?status=Open",
+              "raw": "{{baseUrl}}/api/mobile/tickets?status=OPEN",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -732,7 +732,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"InProgress\"\n}"
+              "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}"
             }
           },
           "event": [
