@@ -1,0 +1,108 @@
+// =====================================================================
+// HelpDesk Pro - schema PROPOSAL (Backend 3) for Backend 1 / 2 to review
+// Follows the Delivery Plan section 11 and Backend 2's backend2-schema.prisma
+// (Int autoincrement ids, UPPERCASE enums, passwordHash, UTC times).
+//
+// Backend 2's models (Ticket, TicketCounter, TicketReply, TicketHistory,
+// Attachment, Notification, Article, Rating, enum TicketStatus) stay AS THEY ARE.
+//
+// What Backend 1's CURRENT schema on main needs to change:
+//   - ids: String cuid  -> Int autoincrement
+//   - Role: USER/AGENT/ADMIN -> CUSTOMER/AGENT/ADMIN
+//   - User.password -> passwordHash, add `active`
+//   - Priority: enum -> table (name, responseHours, resolutionHours)
+//   - Category: add defaultAgentId, active
+//   - remove old Ticket/Comment models (Backend 2's Ticket replaces them)
+//
+// Backend 3 adds: RefreshToken, DeviceToken, ReplyTemplate (below).
+// =====================================================================
+
+enum Role {
+  CUSTOMER
+  AGENT
+  ADMIN
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique // store lowercase
+  passwordHash String
+  role         Role     @default(CUSTOMER)
+  active       Boolean  @default(true) // users are deactivated, never deleted
+  createdAt    DateTime @default(now())
+
+  // Backend 2 relations
+  customerTickets Ticket[]        @relation("CustomerTickets")
+  assignedTickets Ticket[]        @relation("AgentTickets")
+  replies         TicketReply[]   @relation("ReplyAuthor")
+  historyChanges  TicketHistory[] @relation("HistoryChangedBy")
+  attachments     Attachment[]    @relation("AttachmentUploader")
+  notifications   Notification[]  @relation("UserNotifications")
+  articles        Article[]       @relation("ArticleAuthor")
+
+  // Backend 3 relations
+  refreshTokens        RefreshToken[]
+  deviceTokens         DeviceToken[]
+  replyTemplates       ReplyTemplate[]
+  defaultForCategories Category[]      @relation("CategoryDefaultAgent")
+}
+
+model Category {
+  id             Int     @id @default(autoincrement())
+  name           String  @unique
+  defaultAgentId Int?
+  active         Boolean @default(true)
+
+  defaultAgent User?     @relation("CategoryDefaultAgent", fields: [defaultAgentId], references: [id])
+  tickets      Ticket[]
+  articles     Article[]
+}
+
+model Priority {
+  id              Int    @id @default(autoincrement())
+  name            String @unique // Low, Medium, High, Urgent
+  responseHours   Int
+  resolutionHours Int
+
+  tickets Ticket[]
+}
+
+// ---------------- Backend 3 models ----------------
+
+model RefreshToken {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  tokenHash  String   @unique // only the SHA-256 hash is stored
+  deviceInfo String?
+  expiresAt  DateTime
+  revoked    Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+}
+
+model DeviceToken {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  token     String
+  platform  String // android | ios
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([token])
+  @@index([userId])
+}
+
+model ReplyTemplate {
+  id          Int      @id @default(autoincrement())
+  title       String
+  body        String
+  createdById Int
+  createdAt   DateTime @default(now())
+
+  createdBy User @relation(fields: [createdById], references: [id], onDelete: Restrict)
+}

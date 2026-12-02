@@ -1,7 +1,6 @@
-node_modules
+node_modules/
+dist/
 .env
-.agents
-.claude
-.cursor
-.devin
-dist
+uploads/
+*.log
+.DS_Store
