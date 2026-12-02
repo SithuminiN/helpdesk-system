@@ -1,0 +1,156 @@
+// HelpDesk Pro - Backend 2 models
+// Append to backend/prisma/schema.prisma (after Backend 1's User, Category, Priority).
+// Assumes Int autoincrement IDs - confirm with Backend 1.
+// All DateTime values are stored in UTC.
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_FOR_CUSTOMER
+  RESOLVED
+  CLOSED
+}
+
+model Ticket {
+  id              Int          @id @default(autoincrement())
+  ticketNumber    String       @unique
+  title           String       @db.VarChar(150)
+  description     String
+  status          TicketStatus @default(OPEN)
+  customerId      Int
+  categoryId      Int
+  priorityId      Int
+  assignedAgentId Int?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  dueAt           DateTime?
+  resolvedAt      DateTime?
+  closedAt        DateTime?
+  overdueNotifiedAt DateTime?
+
+  customer      User     @relation("CustomerTickets", fields: [customerId], references: [id], onDelete: Restrict)
+  assignedAgent User?    @relation("AgentTickets", fields: [assignedAgentId], references: [id], onDelete: Restrict)
+  category      Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  priority      Priority @relation(fields: [priorityId], references: [id], onDelete: Restrict)
+
+  replies       TicketReply[]
+  history       TicketHistory[]
+  attachments   Attachment[]
+  notifications Notification[]
+  rating        Rating?
+
+  @@index([status])
+  @@index([assignedAgentId, status])
+  @@index([customerId])
+}
+
+// One row (id = 1). Incremented in the same transaction that creates a ticket.
+model TicketCounter {
+  id        Int @id @default(1)
+  lastValue Int @default(0)
+}
+
+model TicketReply {
+  id         Int      @id @default(autoincrement())
+  ticketId   Int
+  authorId   Int
+  message    String
+  isInternal Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  ticket      Ticket       @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  author      User         @relation("ReplyAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  attachments Attachment[]
+
+  @@index([ticketId, createdAt])
+}
+
+model TicketHistory {
+  id          Int      @id @default(autoincrement())
+  ticketId    Int
+  changedById Int? // null = changed by the system
+  field       String
+  oldValue    String?
+  newValue    String?
+  changedAt   DateTime @default(now())
+
+  ticket    Ticket @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  changedBy User?  @relation("HistoryChangedBy", fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([ticketId, changedAt])
+}
+
+model Attachment {
+  id           Int      @id @default(autoincrement())
+  ticketId     Int
+  replyId      Int?
+  fileName     String
+  filePath     String
+  uploadedById Int
+  uploadedAt   DateTime @default(now())
+
+  ticket     Ticket       @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  reply      TicketReply? @relation(fields: [replyId], references: [id], onDelete: Restrict)
+  uploadedBy User         @relation("AttachmentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([ticketId])
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  ticketId  Int?
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user   User    @relation("UserNotifications", fields: [userId], references: [id], onDelete: Restrict)
+  ticket Ticket? @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+
+  @@index([userId, isRead])
+}
+
+model Article {
+  id         Int      @id @default(autoincrement())
+  title      String
+  body       String
+  categoryId Int
+  authorId   Int
+  published  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  author   User     @relation("ArticleAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+}
+
+// rating must be 1-5: validate in the service layer.
+model Rating {
+  id        Int      @id @default(autoincrement())
+  ticketId  Int      @unique
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+}
+
+// ---------------------------------------------------------------
+// Backend 1: add these lines INSIDE your existing models.
+//
+// model User {
+//   customerTickets  Ticket[]        @relation("CustomerTickets")
+//   assignedTickets  Ticket[]        @relation("AgentTickets")
+//   replies          TicketReply[]   @relation("ReplyAuthor")
+//   historyChanges   TicketHistory[] @relation("HistoryChangedBy")
+//   attachments      Attachment[]    @relation("AttachmentUploader")
+//   notifications    Notification[]  @relation("UserNotifications")
+//   articles         Article[]       @relation("ArticleAuthor")
+// }
+// model Category {
+//   tickets  Ticket[]
+//   articles Article[]
+// }
+// model Priority {
+//   tickets Ticket[]
+// }
+// ---------------------------------------------------------------
