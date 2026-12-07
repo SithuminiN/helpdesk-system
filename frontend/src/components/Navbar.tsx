@@ -4,11 +4,21 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell, BookOpen, Headphones, MessageSquare } from "lucide-react";
 import { useCurrentUser } from "@/context/UserContext";
+import { useEffect, useState } from "react";
+import { clearSession, getStoredUser, type AuthUser } from "@/lib/auth";
 
 export function Navbar() {
   const pathname = usePathname();
   const { currentUser, users, switchUser, unreadCount } = useCurrentUser();
   const isStaff = currentUser.role === "AGENT" || currentUser.role === "ADMIN";
+
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  useEffect(() => setAuthUser(getStoredUser()), [pathname]);
+  const logout = () => {
+    clearSession();
+    setAuthUser(null);
+    window.location.href = "/login";
+  };
 
   return (
     <header className="border-b border-slate-200 bg-white">
@@ -81,6 +91,18 @@ export function Navbar() {
               </option>
             ))}
           </select>
+            {authUser ? (
+          <>
+            <span className="text-xs text-slate-600">{authUser.name}</span>
+            <button onClick={logout} className="rounded border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">
+              Logout
+            </button>
+          </>
+        ) : (
+          <Link href="/login" className="rounded bg-indigo-600 px-2.5 py-1.5 text-xs font-semibold text-white">
+            Login
+          </Link>
+        )}
         </div>
       </div>
     </header>
