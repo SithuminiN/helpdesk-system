@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { apiRequest, tokenStore } from "@/lib/apiClient";
 import type { Role } from "@/types/ticket";
+import { MOCK_AUTH, mockLogin, mockMe } from "@/lib/mockAuth";
 
 export interface AuthUser {
   id: number;
@@ -31,8 +32,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (!tokenStore.get()) {
+   useEffect(() => {
+    const token = tokenStore.get();
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+    if (MOCK_AUTH) {
+      setUser(mockMe(token));
       setLoading(false);
       return;
     }
@@ -45,6 +52,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Any 401 from the API logs the user out
   useEffect(() => {
     const onUnauthorized = () => {
+      if (MOCK_AUTH) return; // the real API would reject the fake token
       tokenStore.clear();
       setUser(null);
     };
@@ -53,15 +61,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
-    const data = await apiRequest<{ token: string; user: any }>("/api/auth/login", {
-      method: "POST",
-      body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
-    });
+    const data = MOCK_AUTH
+      ? mockLogin(email, password)
+      : await apiRequest<{ token: string; user: any }>("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+        });
     tokenStore.set(data.token);
     setUser(normalize(data.user));
   }, []);
 
   const register = useCallback(async (name: string, email: string, password: string) => {
+    if (MOCK_AUTH) return; // pretends to succeed; no account is created
     await apiRequest("/api/auth/register", {
       method: "POST",
       body: JSON.stringify({ name: name.trim(), email: email.trim().toLowerCase(), password }),
@@ -69,10 +80,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
-    try {
-      await apiRequest("/api/auth/logout", { method: "POST" });
-    } catch {
-      /* endpoint may not exist yet; clear locally anyway */
+    if (!MOCK_AUTH) {
+      try {
+        await apiRequest("/api/auth/logout", { method: "POST" });
+      } catch {
+        /* endpoint may not exist yet; clear locally anyway */
+      }
     }
     tokenStore.clear();
     setUser(null);

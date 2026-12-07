@@ -7,6 +7,7 @@ import { Headphones, LogOut, Menu, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useCurrentUser } from "@/context/UserContext";
 import { NAV_ITEMS, PUBLIC_PATHS, canAccess, isActive } from "@/lib/navigation";
+import { NotificationBell } from "@/components/NotificationBell";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -89,7 +90,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
           <span className="hidden text-sm text-slate-500 md:block">Helpdesk and Ticketing System</span>
+          
           <div className="flex items-center gap-3">
+             <NotificationBell />
             <div className="text-right leading-tight">
               <p className="text-xs font-semibold text-slate-900">{user.name}</p>
               <p className="text-[11px] text-slate-500">{user.role}</p>
