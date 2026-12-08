@@ -1,65 +1,33 @@
-# HelpDesk Pro
+# HelpDesk Pro: Frontend 4 (Dashboard, Reports and Admin)
 
-Helpdesk system: React web app, Flutter mobile app, Node.js + Express + TypeScript + Prisma + PostgreSQL backend.
-10-day Phase 1 delivery (23 Nov - 7 Dec 2026). This README covers the **backend / mobile API** (Backend 3).
+Web screens owned by Frontend Intern 4: dashboard (DSH), reports and exports (DSH), users (USR-1), categories (USR-3), priorities (USR-5), knowledge base admin (KB-1, KB-4), overdue highlighting (SLA-5), and the integration test (`docs/frontend4-integration-checklist.md`).
 
-## Folder structure
-```
-src/        Express API (index.ts, routes, middleware, services; mobile API under src/routes/mobile)
-prisma/     schema.prisma, migrations, seed.ts
-tests/      Jest + Supertest tests for the mobile API
-docs/       API contract, schema proposal, test results, wiring notes
-postman/    Postman collection for the mobile API
-backend-2/  Backend 2's ticket module
-```
+React 18 + TypeScript + Vite + React Router. No UI or chart library.
 
-## Run the backend
+## Run
 ```bash
+cd frontend
 npm install
-cp .env.example .env        # set DATABASE_URL, JWT_SECRET (see docs/mobile-wiring.md for extra variables)
-npx prisma migrate dev
-npx prisma db seed          # fictional demo data
-npm run dev                 # http://localhost:3000
+npm run dev
 ```
-Environment: `DATABASE_URL`, `JWT_SECRET`, `ACCESS_TOKEN_TTL=1h`, `REFRESH_TOKEN_DAYS=30`, `UPLOAD_DIR=uploads`, optional test-email: `SMTP_HOST=localhost`, `SMTP_PORT=1025` (MailHog UI: http://localhost:8025).
+With `VITE_API_URL` empty (default) the app uses built-in **sample data**. Log in with `admin@helpdesk.test`, `agent1@helpdesk.test` or `customer1@helpdesk.test`, password `Demo@1234`.
+To use the real backend: copy `.env.example` to `.env`, set `VITE_API_URL=http://localhost:5000` (the backend address) and restart `npm run dev`. Do not commit `.env`.
 
-## Demo accounts (fictional, demo only)
-Password for all: `Demo@1234`
+## Which files are mine (commit these)
+`src/pages/{Dashboard,Reports,Users,Categories,Priorities,ArticlesAdmin}Page.tsx`, `src/api/{dashboard,users,categories,articles}.ts`, `src/components/shared/`, `src/hooks/useFetch.ts`, `src/routes/frontend4Routes.tsx`, `src/types.ts`, `docs/frontend4-integration-checklist.md`.
 
-| Role | Email |
-|---|---|
-| Admin | admin@helpdeskpro.test |
-| Agent | agent1@helpdeskpro.test, agent2@helpdeskpro.test |
-| Customer | customer1@helpdeskpro.test ... customer3@helpdeskpro.test |
+## Not mine / temporary (do not merge into `development`)
+`src/dev/` (temporary login and layout), `src/api/mock.ts` (sample backend), `src/App.tsx`, `src/main.tsx`.
+Frontend 1 owns the shell, login, auth provider and the shared API client: when it lands, replace `src/api/client.ts` with theirs (keep the exported `request`, `download`, `qs`, `ApiError`) and mount `frontend4Routes` in the protected layout, using `frontend4Nav` for the role-aware menu. Their auth provider must supply `AuthContext` from `src/auth/AuthContext.tsx` (`user` with id, name, role; `token`).
+`components/shared` may overlap with Frontend 2's table/form/modal components: agree on one version when merging.
 
-## Mobile API (`/api/mobile`)
-Full details: [docs/api-contract.md](docs/api-contract.md). Postman: `postman/HelpDeskPro-Mobile-API.postman_collection.json` (import, run *Login* first - the token is saved automatically).
+## To confirm with Backend 1 / Backend 3 (assumptions in `src/types.ts`)
+1. `GET /api/dashboard/summary` returns `{ byStatus: {<status>: n}, newToday, unassigned, overdue }`.
+2. `GET /api/reports/tickets` returns `{ rows: [{ id, ticketNumber, title, status, category, priority, assignee, createdAt, dueAt, resolvedAt, overdue }], averageResolutionHours }`. Agent workload is calculated on the screen from these rows; ask for a workload field if the report grows large.
+3. `GET /api/articles` returns unpublished articles too for Admin and Agent, and supports `?search=`.
+4. Export: `GET /api/export/tickets?format=xlsx|pdf` plus the same filters, returning a file.
+5. Sample mode exports a CSV, because real .xlsx / .pdf files come from the backend.
+SLA hours shown on the Priorities screen are sample values and need stakeholder confirmation.
 
-| Endpoint | Notes |
-|---|---|
-| POST /auth/login, /auth/refresh, /auth/logout | access token (JWT) + refresh token |
-| GET /categories, /priorities | for the create-ticket form |
-| GET, POST /tickets; GET /tickets/:id | paginated list (`page`, `pageSize`, `status`) |
-| POST /tickets/:id/replies | `isInternal` agent/admin only |
-| PATCH /tickets/:id/status | assigned agent / admin |
-| POST /tickets/:id/attachments | multipart `file`, JPG/PNG/WEBP, max 5 MB |
-| GET /notifications; PATCH /notifications/:id/read | includes `unreadCount` |
-| POST /device-token | `token`, `platform` (android/ios) |
-| GET, PATCH /profile | name only |
-
-All protected endpoints need `Authorization: Bearer <accessToken>`.
-
-Error format: `{ "error": { "code": "VALIDATION_ERROR", "message": "..." } }`
-
-## Testing
-`npx prisma migrate reset && npx prisma db seed && npx jest` (test database only). Manual results: [docs/test-results.md](docs/test-results.md).
-
-## Known limitations
-- Push notifications: device tokens are stored (E8) but no push message is sent yet; in-app notifications and test-inbox email only.
-- Email goes to a test inbox only (MailHog / Mailtrap); no real mail server is configured.
-- Mobile refresh token is not rotated on refresh; it stays valid until it expires or the user logs out.
-- No rate limiting on login (brute-force protection) in Phase 1.
-- Attachments: mobile upload accepts JPG/PNG/WEBP only (max 5 MB); PDF upload is web only.
-- Mobile profile can change the name only; email and password change are not included.
-- Tests are integration tests that need a seeded test database; they are not run automatically (no CI yet).
-- Status transition rules and ticket-number generation must stay identical to the web API (Backend 2).
+## Git (team workflow)
+Branch from `development`, one branch per task (for example `feature/dashboard-ui`), open a pull request into `development`, never commit to `main`.
